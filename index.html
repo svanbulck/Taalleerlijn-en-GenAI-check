@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taalleerlijn-check v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig werkinstrument, je-vorm, gewone werkwoorden zoals in de nota
+IDEA: een werkblad op de vergadertafel dat zichzelf invult tot een leidraad voor het gesprek
+PICTURE: het werkblad zelf, met de matrix en de teller als hart
+COLOUR and TYPE: steen, zwart, baksteenrood alleen voor wat prioritair is; Schibsted Grotesk
+LAYOUT: tabbladen bovenaan, één brede werkkolom, bijsturingen als kaarten */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5d5750,#a9a199);--line:light-dark(#d3cec6,#3a3530);--acc:light-dark(#c8371e,#ff6a4d);--soft:light-dark(#f4f1ec,#1c1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .4em}h1{font-size:clamp(28px,4vw,40px)}h2{font-size:24px}h3{font-size:18px}
+p{max-width:70ch;margin:.3em 0 .8em}.mute{color:var(--mute)}.small{font-size:14px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}button.lnk{border:0;background:none;text-decoration:underline;padding:0 6px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=checkbox],input[type=radio]{width:20px;min-height:20px;flex:none;margin:3px 0 0}
+textarea{min-height:72px;resize:vertical}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 4px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{padding:28px max(5vw,16px) 0;max-width:1240px;margin:auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px;border-bottom:2px solid var(--ink)}
+nav a{flex:none;padding:10px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-radius:6px 6px 0 0}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+nav a .n{display:inline-block;min-width:20px;font-size:12px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;text-align:center}
+#demobar{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--ink);color:var(--bg);align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#demobar button{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+</style>
+<header>
+ <div class="top"><div><h1>Taalleerlijn-check</h1><p class="mute small" style="margin:0">Voor opleidingshoofd en taalondersteuner, ter voorbereiding van het gesprek met het kernteam. Prototype, versie 2.</p></div>
+ <button id="reset">Leegmaken</button></div>
+ <div id="demobar"><span>Je bekijkt een voorbeeld (fictieve opleiding). Je eigen invoer blijft bewaard.</span><button id="demoOff">Terug naar eigen invoer</button></div>
+ <nav id="nav"></nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,32px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.next{display:flex;justify-content:space-between;gap:8px;margin-top:24px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.mx td{min-width:120px}.mx td.nm{min-width:210px}.mx td.sm{min-width:80px}.mx td.ck{min-width:70px;text-align:center}.mx td.ck input{margin:12px auto}.mx td.ac{min-width:150px}
+.cov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+@media(max-width:800px){.cov{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cov>div{background:var(--soft);border-radius:8px;padding:12px;border:2px solid transparent}
+.cov>div.hot{border-color:var(--acc)}.cov b{display:block}
+.big{font-size:32px;font-weight:700;line-height:1}
+.flag{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--acc)}
+.vk{border-top:1px solid var(--line);padding:18px 0 6px}
+.sig{display:flex;flex-wrap:wrap;gap:8px 18px}.sig label{display:flex;gap:8px;font-weight:400;margin:4px 0}
+.q{border-top:1px solid var(--line);padding:18px 0}.tag{font-size:13px;font-weight:600;color:var(--mute)}.tag.own{color:var(--acc)}
+.opt{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ink);background:var(--soft)}
+.res{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--line);background:var(--soft);font-size:15px}
+.all li{margin:8px 0;list-style:none}.all ul{padding:0}.all label{display:flex;gap:10px;font-weight:400;margin:0}
+.it{padding:12px 0;border-top:1px solid var(--line)}.it p{margin:.2em 0}.it .aan{color:var(--mute)}
+.it.pr .tag{color:var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.card{border:2px solid var(--ink);border-radius:10px;padding:16px;background:var(--panel)}
+.card .fix{background:var(--soft);border-radius:6px;padding:8px 10px;margin:0}
+.empty{padding:24px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.note{white-space:pre-wrap;font-size:14px;background:var(--soft);padding:12px;border-radius:6px;max-height:320px;overflow:auto}
+.quote{border-left:3px solid var(--ink);padding-left:14px}
+.refs li{margin:6px 0;font-size:14px}
+</style>
+<main id="main"></main>
+
+<script>
+{
+const V=[{k:'s',n:'Schrijven',t:'schrijftaak'},{k:'p',n:'Spreken',t:'spreektaak'},{k:'l',n:'Lezen',t:'leestaak'},{k:'u',n:'Luisteren',t:'luistertaak'}];
+const CELL=[['','–'],['o','Geoefend'],['z','Getoetst zonder AI'],['m','Getoetst met AI'],['b','Getoetst zonder én met AI']];
+const TAKEN=['','E-mail of brief','Verslag of rapport','Reflectieverslag','Logboek','Paper of essay','Presentatie','Gesprek of rollenspel','Portfolio','Bachelorproef of eindwerk','Schriftelijk examen','Mondeling examen','Andere'];
+const SIG={s:['Overmatig uitbesteden aan AI','Motivatie en zelfvertrouwen'],p:['Geen samenhangende leerlijn','Motivatie en zelfvertrouwen'],l:['Samenvattingen in plaats van bronnen','Te vluchtig lezen','Ingekorte of weggevallen literatuurstudie','Motivatie en zelfvertrouwen'],u:['Motivatie en zelfvertrouwen']};
+const PH={s:'een klantmail beantwoorden tijdens een drukke dag',p:'een telefoongesprek met een klant',l:'een klantvraag of factuur nauwkeurig lezen',u:'instructies van een leidinggevende opvolgen'};
+const ZL={ja:'meestal zonder hulpmiddelen',deels:'in bepaalde situaties zonder hulpmiddelen',nee:'zelden zonder hulpmiddelen'};
+const ROLES=[['','Nog te kiezen'],['geen','Geen AI'],['inspirator','AI als inspirator'],['tutor','AI als tutor'],['editor','AI als editor: feedback, de student herwerkt zelf']];
+const EVAL={'':'',geen:'Correctheid en vlotheid, zonder hulpmiddelen.',inspirator:'De eigen uitwerking van de student, met een korte toelichting bij het AI-gebruik.',tutor:'De eigen uitwerking van de student, met een korte toelichting bij het AI-gebruik.',editor:'Het eindproduct én de keuzes van de student: welke feedback nam hij over, en waarom?'};
+const STEPS=[['uitleg','Uitleg'],['opleiding','Opleiding'],['werkveld','Werkveld'],['matrix','Matrix'],['vragen','Vragen'],['uitkomst','Uitkomst'],['bijsturing','Bijsturing']];
+const KEY='taalleerlijn-check-v2';
+const bv=()=>({b:'',z:'',sit:'',ver:'',dr:'',sig:[]});
+const blank=()=>({ctx:{opl:'',werkveld:'',los:''},vk:{s:bv(),p:bv(),l:bv(),u:bv()},rows:[],ans:{},extra:{},bij:{}});
+const norm=o=>{const b=Object.assign(blank(),o||{});for(const v of V)b.vk[v.k]=Object.assign(bv(),(o&&o.vk&&o.vk[v.k])||{});return b};
+let OWN=blank();try{const r=localStorage.getItem(KEY);if(r)OWN=norm(JSON.parse(r))}catch(e){}
+let mode='own',S=OWN;
+const save=()=>{if(mode!=='own')return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vn=k=>(V.find(v=>v.k===k)||{n:'Algemeen'}).n;
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+
+const DEMO={ctx:{opl:'Graduaat Accounting Administration (fictief voorbeeld)',werkveld:'Boekhoudkantoren en financiële afdelingen van kmo\'s: veel klantcontact per mail en telefoon, hoog werktempo.',los:'LO4: De gegradueerde communiceert zowel schriftelijk als mondeling in begrijpelijke en correcte taal, hanteert adequaat diverse communicatie- en interactievormen en maakt daarbij creatief en flexibel gebruik van diverse middelen/media.'},
+vk:{s:{b:'hoog',z:'ja',sit:'Een klantmail beantwoorden tijdens een drukke dag',ver:'Langere teksten herwerken met feedback van AI',dr:'deels',sig:['Overmatig uitbesteden aan AI']},
+p:{b:'hoog',z:'ja',sit:'Een telefoongesprek met een klant over een openstaande factuur',ver:'',dr:'deels',sig:['Geen samenhangende leerlijn']},
+l:{b:'hoog',z:'deels',sit:'Een klantvraag of factuur nauwkeurig lezen',ver:'Regelgeving laten samenvatten en die samenvatting controleren',dr:'ja',sig:['Samenvattingen in plaats van bronnen','Te vluchtig lezen']},
+u:{b:'middel',z:'ja',sit:'Instructies van een leidinggevende correct opvolgen',ver:'',dr:'nee',sig:[]}},
+rows:[{n:'Zakelijke communicatie 1',stp:'4',f:'1',t:'E-mail of brief',pct:'40',g:false,v:{s:'z',p:'',l:'',u:''}},
+{n:'Zakelijke communicatie 1',stp:'4',f:'1',t:'Gesprek of rollenspel',pct:'60',g:false,v:{s:'',p:'o',l:'',u:'o'}},
+{n:'Projectwerk',stp:'6',f:'1',t:'Verslag of rapport',pct:'70',g:true,v:{s:'m',p:'',l:'o',u:''}},
+{n:'Projectwerk',stp:'6',f:'1',t:'Presentatie',pct:'30',g:true,v:{s:'',p:'z',l:'',u:''}},
+{n:'Zakelijke communicatie 2',stp:'6',f:'2',t:'E-mail of brief',pct:'30',g:false,v:{s:'m',p:'',l:'o',u:''}},
+{n:'Zakelijke communicatie 2',stp:'6',f:'2',t:'Presentatie',pct:'40',g:false,v:{s:'',p:'z',l:'',u:''}},
+{n:'Werkplekleren',stp:'12',f:'2',t:'Reflectieverslag',pct:'50',g:false,v:{s:'m',p:'o',l:'',u:'o'}}],ans:{},extra:{},bij:{}};
+
+function cov(k){let t=0,o=0,z=0,m=0,ind=false;const f=new Set(),idx=[];S.rows.forEach((r,i)=>{const c=r.v[k];if(!c)return;t++;idx.push(i);if(r.f)f.add(r.f);if(!r.g)ind=true;if(c==='o')o++;if(c==='z'||c==='b')z++;if(c==='m'||c==='b')m++});return{t,o,z,m,f,idx,allG:t>0&&!ind}}
+const allF=()=>new Set(S.rows.map(r=>r.f).filter(Boolean));
+function hot(k){const w=S.vk[k],c=cov(k);if(!w.b||w.b==='laag')return'';if(c.t===0)return'Belangrijk in het werkveld, nog in geen taak';if(w.z==='ja'&&c.z===0)return'Meestal zonder hulpmiddelen nodig, nog geen taak zonder AI';return''}
+
+/* Alle mogelijke vragen. kern = voor iedereen; trig = verschijnt door de invoer. */
+function catalog(){
+ const L=[],o=(l,bev,aan,prio,bron)=>({l,bev,aan,prio:!!prio,bron}),I=(id,v,kern,trig,q,opts)=>L.push({id,v,kern,trig:!!trig,q,opts});
+ I('k-att','',1,1,'Zien studenten waarom ze zelf moeten blijven schrijven, lezen en spreken, ook met AI?',[o('Ja, grotendeels'),
+  o('Deels','Studenten zien nog maar deels waarom eigen taalvaardigheid belangrijk blijft.','Bespreek bij de start van een taak wat studenten zelf moeten kunnen, en waarom. Ook zelfvertrouwen in de eigen taalvaardigheid speelt mee.'),
+  o('Weet niet','Het is nog onduidelijk of studenten zien waarom eigen taalvaardigheid belangrijk blijft.','Bespreek bij de start van een taak wat studenten zelf moeten kunnen, en waarom. Ook zelfvertrouwen in de eigen taalvaardigheid speelt mee.'),
+  o('Nee','Studenten zien nog weinig waarom eigen taalvaardigheid belangrijk blijft.','Bespreek bij de start van een taak wat studenten zelf moeten kunnen, en waarom. Ook zelfvertrouwen in de eigen taalvaardigheid speelt mee.',1)]);
+ I('k-mond','',1,1,'Komen mondelinge taken in de plaats van schriftelijke taken, of komen ze erbij?',[
+  o('Ze komen grotendeels in de plaats','Mondelinge taken vervangen grotendeels schriftelijke taken.','Het mondelinge kan het schriftelijke borgen en verdiepen, maar niet vervangen. Bekijk welke schriftelijke taak je behoudt en verbind er een mondeling moment aan.',1),
+  o('Deels','Mondelinge taken vervangen deels schriftelijke taken.','Het mondelinge kan het schriftelijke borgen en verdiepen, maar niet vervangen. Bekijk welke schriftelijke taak je behoudt en verbind er een mondeling moment aan.'),
+  o('Ze komen erbij'),o('Niet van toepassing')]);
+ for(const v of V){const k=v.k,nm=v.n.toLowerCase(),w=S.vk[k],c=cov(k),ph=[...c.f][0]||'1',sig=(w.sig||[]).join(', ').toLowerCase();
+  const kl=k==='s'?' Bespreek vooraf een goed en een zwak voorbeeld van de tekstsoort (genredidactiek).':'';
+  I(k+'-paraat',k,0,w.z==='ja'&&c.t>0&&c.z===0,`Jullie verwachten dat afgestudeerden ${nm} meestal zonder hulpmiddelen moeten kunnen. In de ingevulde taken wordt ${nm} nergens zonder AI getoetst. Wat past het best?`,[
+   o('Die verwachting blijft: dit moet ook zonder AI getoetst worden',`Jullie verwachten ${nm} zonder hulpmiddelen, maar toetsen dat nog weinig zonder AI.`,`Voorzie per fase minstens één korte ${v.t} zonder AI, in gecontroleerde omstandigheden (kloostertijd). Liever kort en vaak dan één groot examen.${kl}`,1,k==='s'?'Ferguson, 2025; Kuiper, 2025':'Ferguson, 2025'),
+   o('De verwachting mag bijgesteld worden',`De verwachting rond ${nm} zonder hulpmiddelen is mogelijk niet meer helemaal realistisch.`,'Pas de indicator aan: beschrijf wat zonder en wat met hulpmiddelen moet kunnen.'),
+   o('Het gebeurt al, maar staat niet in de matrix')]);
+  I(k+'-opbouw',k,0,c.t>0&&c.f.size===1&&allF().size>1,`${v.n} komt in de ingevulde taken alleen in fase ${ph} aan bod. Wordt dit later nog verder opgebouwd, bijvoorbeeld in stage of bachelorproef?`,[o('Ja, grotendeels'),
+   o('Deels',`De opbouw van ${nm} na fase ${ph} is nog maar deels uitgewerkt.`,'Plan een vervolgtaak in een latere fase die voortbouwt op dezelfde tekstsoort of situatie, met een hogere lat.'),
+   o('Nee',`Na fase ${ph} is er nog weinig opbouw voor ${nm}.`,'Plan een vervolgtaak in een latere fase die voortbouwt op dezelfde tekstsoort of situatie, met een hogere lat.',1)]);
+  const DA={s:['Laat studenten een eerste versie zonder AI schrijven en pas daarna feedback van AI vragen. Ze verwerken die feedback zelf in een tweede versie.','PAIRR, 2025'],p:['Bouw een mondelinge leerlijn op: spreektaken in elke fase, met gedeelde afspraken over de beoordeling.'],l:['Laat bronnen in de les lezen en annoteren voordat AI ingezet wordt.'],u:['Koppel een luistertaak aan een bestaande opdracht, bijvoorbeeld actiepunten noteren na een overleg.']}[k];
+  I(k+'-druk',k,0,w.dr==='ja'||w.dr==='deels',`Jullie geven aan dat ${nm} ${w.dr==='deels'?'deels ':''}onder druk staat${sig?' ('+sig+')':''}. Krijgen studenten genoeg oefenkansen om dat op te vangen?`,[o('Ja, grotendeels'),
+   o('Deels',`${v.n} staat onder druk, en de oefenkansen vangen dat nog maar deels op.`,DA[0],0,DA[1]),
+   o('Nee',`${v.n} staat onder druk, maar er zijn nog weinig oefenkansen om dat op te vangen.`,DA[0],1,DA[1])]);
+  const HA='Voorzie een taak waarin studenten AI gebruiken om hun eigen werk te herwerken, niet om het te laten maken. Laat hen toelichten welke suggesties ze overnamen.';
+  I(k+'-ver',k,0,!!(w.ver||'').trim()&&c.m===0,`Jullie zien ${nm} veranderen door AI${w.ver?' ('+w.ver+')':''}. In de ingevulde taken oefenen studenten dat nog niet met AI. Is dat al ergens voorzien?`,[o('Ja, grotendeels'),
+   o('Deels',`Wat er verandert in ${nm}, wordt nog maar deels geoefend.`,HA),
+   o('Nog niet',`Wat er verandert in ${nm}, wordt nog niet geoefend.`,HA,1)]);
+  const GA='Voeg aan een groepstaak een kort individueel onderdeel toe, bijvoorbeeld een eigen paragraaf of een korte mondelinge toelichting.';
+  I(k+'-groep',k,0,c.allG,`${v.n} komt in de ingevulde taken alleen in groepstaken voor. Krijgen studenten ook individueel oefenkansen?`,[o('Ja, grotendeels'),
+   o('Deels',`Individuele oefenkansen voor ${nm} zijn er nog maar deels.`,GA),
+   o('Nee',`Voor ${nm} zijn er nog weinig individuele oefenkansen.`,GA,1)]);
+  const rel=(w.b&&w.b!=='laag')||c.t>0;
+  if(k==='s'){const PA='Vraag bij schrijftaken met AI een tussentijdse versie, de prompt en het antwoord van AI, en een korte reflectie over wat de student overnam.';
+   I('s-proces','s',0,c.m>0,'Zien docenten bij schrijftaken waarbij AI mag ook het schrijfproces, bijvoorbeeld via tussentijdse versies?',[o('Ja, grotendeels'),o('Soms','Het schrijfproces is nog maar soms zichtbaar.',PA),o('Nee','Bij schrijftaken met AI telt nog vooral het eindproduct.',PA,1)])}
+  if(k==='l'){const BA='Laat bronnen in de les lezen en annoteren voordat AI ingezet wordt.',CA='Leg een AI-samenvatting naast de originele tekst en laat studenten fouten of weglatingen zoeken.';
+   I('l-bron','l',0,rel,'Lezen studenten bronnen of vakteksten eerst zelf, voordat ze AI gebruiken?',[o('Ja, grotendeels'),o('Soms','Studenten lezen bronnen nog maar soms zelf voordat ze AI gebruiken.',BA),o('Nee','Studenten lezen bronnen nog weinig zelf voordat ze AI gebruiken.',BA,1)]);
+   I('l-check','l',0,rel,'Leren studenten AI-output controleren tegen de bron?',[o('Ja, grotendeels'),o('Deels','Studenten leren nog maar deels om AI-output te controleren tegen de bron.',CA),o('Nee','Studenten leren nog weinig om AI-output te controleren tegen de bron.',CA,1)])}
+  if(k==='p'){const MA='Voorzie een kort gesprek: de student licht keuzes toe en geeft spontaan voorbeelden. Zo borgt het mondelinge het schriftelijke.',AA='Spreek een korte, gedeelde lijst met criteria af voor mondelinge taalvaardigheid.';
+   I('p-check','p',0,rel,'Licht de student bij grote schrijftaken het eigen werk ook mondeling toe, bijvoorbeeld in een kort gesprek van vijf à tien minuten?',[o('Ja, grotendeels'),o('Soms','Grote schrijftaken krijgen nog maar soms een mondelinge toelichting.',MA),o('Nee','Grote schrijftaken krijgen nog weinig mondelinge toelichting.',MA)]);
+   I('p-afspraak','p',0,rel,'Zijn er binnen de opleiding afspraken over hoe mondelinge taalvaardigheid beoordeeld wordt?',[o('Ja, grotendeels'),o('Deels','De afspraken over de beoordeling van mondelinge taalvaardigheid zijn nog maar deels gedeeld.',AA),o('Nee','Mondelinge taalvaardigheid wordt nog grotendeels op eigen inschatting beoordeeld.',AA,1)])}
+  if(k==='u'){const UA='Koppel een luistertaak aan een bestaande opdracht, bijvoorbeeld actiepunten noteren na een overleg.';
+   I('u-oef','u',0,w.b==='hoog','Wordt luisteren expliciet geoefend in een situatie uit het werkveld, zoals een klantgesprek, overleg of instructie?',[o('Ja, grotendeels'),o('Deels','Luisteren wordt nog maar deels expliciet geoefend.',UA),o('Nee','Luisteren wordt nog weinig expliciet geoefend.',UA)])}
+ }
+ const RA='Geef in de rubric meer gewicht aan afstemming op de lezer, argumentatie en stilistische keuzes. Leg tegelijk de lat voor vormelijke correctheid hoger.';
+ I('k-rub','s',1,1,'Waar ligt bij schrijftaken de nadruk in de beoordeling?',[
+  o('Vooral op spelling, grammatica en opmaak','Bij schrijftaken ligt de nadruk nog grotendeels op wat AI kan overnemen: spelling, grammatica en opmaak.',RA,1),
+  o('Vooral op inhoud, maar vormfouten wegen nog weinig','Vormfouten wegen nog weinig, ook in taken waarbij AI mag.','Leg de lat voor vormelijke correctheid hoger: wie AI mag gebruiken, levert een correcte tekst in.'),
+  o('Op inhoud, lezer en argumentatie, met een hoge lat voor correctheid'),
+  o('Er is geen gedeelde rubric','Docenten beoordelen schrijftaken nog grotendeels elk op hun eigen manier.','Een gedeelde basisrubric kan helpen om dezelfde lat te leggen.')]);
+ return L;
+}
+function build(){
+ const cat=catalog(),act=cat.filter(i=>i.kern||i.trig||S.extra[i.id]),F=[];
+ for(const v of V){const w=S.vk[v.k],c=cov(v.k),nm=v.n.toLowerCase();
+  if(w.b&&w.b!=='laag'&&c.t===0)F.push({id:v.k+'-geen',v:v.k,bev:`${v.n} is belangrijk in het werkveld, maar komt in de ingevulde taken nog niet aan bod.`,aan:`Kies per fase een OLOD waar ${nm} expliciet geoefend en getoetst wordt.`,prio:true});
+  if(c.t>0&&c.o===0)F.push({id:v.k+'-oef',v:v.k,bev:`${v.n} wordt in de ingevulde taken wel getoetst, maar nog weinig apart geoefend.`,aan:'Voorzie oefenkansen met feedback vóór de toets, bijvoorbeeld met exit-tickets of korte opdrachten.',prio:false})}
+ for(const q of act){const a=S.ans[q.id];if(a==null)continue;const op=q.opts[a];if(op&&op.bev)F.push({id:q.id,v:q.v,bev:op.bev,aan:op.aan,prio:op.prio,bron:op.bron})}
+ return{cat,act,F,open:act.filter(q=>S.ans[q.id]==null)};
+}
+function bijs(F){
+ return F.filter(f=>f.prio&&f.v).map(f=>{const w=S.vk[f.v],c=cov(f.v),e=S.bij[f.id]||{};
+  let def='new',best=-1;for(const i of c.idx){const p=parseFloat(S.rows[i].pct)||0;if(p>best){best=p;def=String(i)}}
+  const rol=e.rol!=null?e.rol:(w.z==='ja'?'geen':w.z?'editor':'');
+  const d={task:def,zon:w.z?cap(ZL[w.z])+(w.sit?': '+w.sit:''):'',ver:w.ver||'',rol,aanp:f.aan||'',eval:EVAL[rol]||'',kern:'Is deze aanpassing haalbaar binnen de studiepunten en het aandeel in de evaluatie?'};
+  for(const x in d)if(e[x]!=null)d[x]=e[x];if(d.task!=='new'&&!S.rows[+d.task])d.task=def;
+  return{f,d,c}});
+}
+const tlabel=i=>{const r=S.rows[+i];return r?`${r.t||'Taak'} (${r.n||'OLOD'})`:'Nieuwe taak'};
+
+const SRC={'Ferguson, 2025':'Ferguson, N. (2025, 17 juni). The cloister and the starship [Blogpost]. Niall Ferguson\'s Time Machine. https://niallferguson.substack.com/p/the-cloister-and-the-starship','Kuiper, 2025':'Kuiper, C. (2025, 31 juli). Whitepaper genredidactiek voor effectief schrijfonderwijs in het mbo. Boom Hoger Onderwijs. https://www.boom.nl/hoger-onderwijs/80-4632_Genredidactiek-voor-effectief-schrijfonderwijs-in-het-mbo','Leuridan, 2026':'Leuridan, M. (2026). De impact van generatieve AI op taalbeleid. In F. van Splunder, E. van der Neut, M. Leuridan, G. Dreschler & J. Heeren (Eds.), Taal & beleid in het hoger onderwijs: Over kennis en keuzes in Nederland en Vlaanderen. Gent: Academia Press.','PAIRR, 2025':'Peer & AI Review + Reflection. (2025, 15 augustus). New PAIRR packet: Free resources for teaching writing with AI [Blogpost]. Substack. https://pairrfeedback.substack.com/p/new-pairr-packet-free-resources-for'};
+function nota(){
+ const{F,open}=build(),L=[],used=new Set();const ln=f=>{if(f.bron)f.bron.split('; ').forEach(b=>used.add(b));return`- ${vn(f.v)}: ${f.bev}\n  Mogelijke aanpak: ${f.aan||'…'}${f.bron?' ('+f.bron+')':''}`};
+ L.push('# Leidraad voor het gesprek',S.ctx.opl||'(opleiding)','','Deze leidraad zet op een rij wat opviel bij het invullen. Hij is bedoeld om het gesprek met het kernteam verder vorm te geven. Omdat hij gebaseerd is op jullie eigen invoer, kan hij onvolledig zijn.','');
+ if(S.ctx.werkveld)L.push('Werkveld: '+S.ctx.werkveld,'');
+ L.push('## Taken in de matrix');for(const v of V){const c=cov(v.k);L.push(`- ${v.n}: ${c.t} taken, ${c.z} zonder AI getoetst, ${c.m} met AI getoetst, ${c.o} geoefend`)}
+ L.push('','## Prioritair');F.filter(f=>f.prio).forEach(f=>L.push(ln(f)));
+ L.push('','## Verder te bekijken');F.filter(f=>!f.prio).forEach(f=>L.push(ln(f)));
+ const B=bijs(F);if(B.length){L.push('','## Bijsturing');for(const{f,d}of B){L.push(`### ${tlabel(d.task)}`,`- Aandachtspunt: ${f.bev}`,`- Wat moet zonder AI? ${d.zon||'…'}`,`- Wat verandert? ${d.ver||'…'}`,`- Rol van AI: ${(ROLES.find(r=>r[0]===d.rol)||ROLES[0])[1]}`,`- Mogelijke aanpassing: ${d.aanp||'…'}`,`- Wat beoordeel je? ${d.eval||'…'}`,`- Te bespreken met het kernteam: ${d.kern||'…'}`)}}
+ if(open.length){L.push('','## Open vragen voor het kernteam');open.forEach(q=>L.push('- '+q.q))}
+ if(used.size){L.push('','## Bronnen');[...used].forEach(b=>L.push('- '+SRC[b]))}
+ return L.join('\n');
+}
+
+const sel=(path,val,opts,attr='')=>`<select data-p="${path}" ${attr}>${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const copyRow=()=>`<div class="next"><span></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="cpmsg small mute" aria-live="polite"></span><button class="pri" data-copy="1">Kopieer leidraad</button></span></div>`;
+const covCards=()=>`<div class="cov">${V.map(v=>{const c=cov(v.k),w=S.vk[v.k],h=hot(v.k);return`<div class="${h?'hot':''}"><b>${v.n}</b><span class="big">${c.t}</span> ${c.t===1?'taak':'taken'}<div class="small mute">${c.z} zonder AI getoetst · ${c.m} met AI getoetst · ${c.o} geoefend</div>${w.b||w.z?`<div class="small">${w.b?'Belang '+esc(w.b):''}${w.b&&w.z?' · ':''}${w.z?esc(ZL[w.z]):''}</div>`:''}${h?`<span class="flag">Prioritair: ${esc(h.toLowerCase())}</span>`:''}</div>`}).join('')}</div>`;
+
+const R={
+uitleg:()=>`<div class="panel"><h2>Waarom deze check?</h2>
+<p>Rond generatieve AI gebeurt al veel, vooral vanuit digitale vaardigheden. De talige kant krijgt minder aandacht, terwijl die minstens even bepalend is:</p>
+<p class="quote">"Wie schrijf- en reflectievaardigheden beheerst, kan AI-instrumenten veel gerichter aansturen en hun output kritischer en reflectiever beoordelen" (Leuridan, 2026).</p>
+<p>Generatieve AI zet ook de evaluatie onder druk: bij een schriftelijke taak is het moeilijker na te gaan wat een student zelf kan. Daardoor verschuift de mix van evaluatievormen: er komt meer mondelinge evaluatie bij, en het aandeel schriftelijke taken daalt. Dat is begrijpelijk, maar vraagt om een doordachte keuze: welke schriftelijke en mondelinge taken geven studenten nog genoeg oefenkansen? Het mondelinge kan het schriftelijke daarbij borgen en verdiepen, maar niet vervangen.</p>
+<p>Met deze check sta je als opleiding stil bij drie vragen: wat moeten studenten zonder AI blijven kunnen, wat verandert er, en wat staat onder druk?</p>
+<h3>Zo werkt het</h3>
+<ol><li><b>Opleiding:</b> vul de opleiding in en plak de LO's over taal en communicatie.</li><li><b>Werkveld:</b> geef per vaardigheid aan wat nodig blijft, wat verandert en wat onder druk staat.</li><li><b>Matrix:</b> duid per OLOD aan welke taken een taalcomponent hebben.</li><li><b>Vragen:</b> beantwoord de vragen die bij jullie invoer horen.</li><li><b>Uitkomst:</b> een leidraad voor het gesprek met het kernteam.</li><li><b>Bijsturing:</b> per prioritair punt een voorstel om een bestaande taak bij te sturen.</li></ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="pri" data-go="opleiding">Start</button><button id="demoOn">Bekijk een voorbeeld</button></div>
+<details><summary>Gemaakte keuzes</summary><ul>
+<li>De check bereidt het gesprek voor en vervangt het niet. De keuzes maakt het kernteam.</li>
+<li>Je vult alleen de LO's over taal en communicatie in, niet het hele curriculum.</li>
+<li>De check gebruikt zelf geen AI. Vragen en voorstellen volgen uit vaste regels, die je hieronder kan nalezen.</li>
+<li>De check vertrekt van bestaande taken, omdat bijsturen haalbaarder is dan nieuwe taken ontwerpen.</li>
+<li>Wat je invult, blijft alleen in deze browser bewaard.</li></ul></details>
+<details><summary>Welke regels zitten erachter?</summary><ul class="small">
+<li>Drie vragen krijgt iedereen: over de houding van studenten, over mondelinge taken en over de beoordeling van schrijftaken.</li>
+<li>Een vaardigheid is belangrijk in het werkveld, maar komt in geen taak voor: prioritair.</li>
+<li>Een vaardigheid moet meestal zonder hulpmiddelen kunnen, maar geen taak toetst ze zonder AI: vraag naar die verwachting.</li>
+<li>Een vaardigheid komt maar in één fase voor: vraag naar opbouw.</li>
+<li>Een vaardigheid staat onder druk: vraag naar oefenkansen.</li>
+<li>Een vaardigheid verandert door AI, maar geen taak oefent ze met AI: vraag of dat elders gebeurt.</li>
+<li>Een vaardigheid komt alleen in groepstaken voor: vraag naar individuele oefenkansen.</li>
+<li>Er zijn schrijftaken met AI: vraag naar het schrijfproces. Lezen of spreken is relevant, of luisteren is belangrijk: extra vragen over die vaardigheid.</li>
+<li>Een bijsturing komt er voor elk prioritair punt, bij de taak met het grootste aandeel in de evaluatie. Is er geen taak, dan wordt het een nieuwe taak.</li>
+<li>Via "Bekijk alle mogelijke vragen" kan je zelf elke vraag toevoegen.</li></ul></details>
+<details><summary>Bronnen</summary><ul class="refs">${Object.values(SRC).map(s=>{const m=s.match(/https:\/\/\S+$/);return`<li>${m?esc(s.slice(0,m.index))+`<a href="${m[0]}">${esc(m[0])}</a>`:esc(s)}</li>`}).join('')}</ul></details></div>`,
+
+opleiding:()=>`<div class="panel"><h2>Opleiding</h2><div class="grid2">
+<div><label for="c1">Opleiding</label><input id="c1" data-p="ctx.opl" value="${esc(S.ctx.opl)}" placeholder="bv. Graduaat Accounting Administration"></div>
+<div><label for="c2">Werkveld in één of twee zinnen</label><input id="c2" data-p="ctx.werkveld" value="${esc(S.ctx.werkveld)}" placeholder="Waar komen afgestudeerden terecht?"></div></div>
+<label for="c3">LO's over taal en communicatie, met hun indicatoren</label><p class="small mute" style="margin:0 0 6px">Plak alleen de één tot drie LO's die hierover gaan.</p>
+<textarea id="c3" data-p="ctx.los" style="min-height:140px">${esc(S.ctx.los)}</textarea>
+<div class="next"><button data-go="uitleg">Terug</button><button class="pri" data-go="werkveld">Naar werkveld</button></div></div>`,
+
+werkveld:()=>`<div class="panel"><h2>Werkveld</h2><p>Bekijk per vaardigheid wat nodig blijft, wat verandert en wat onder druk staat. Vul in wat je weet; je kan velden openlaten.</p>
+${V.map(v=>{const w=S.vk[v.k],k=v.k;return`<div class="vk"><h3>${v.n}</h3><div class="grid2">
+<div><label for="b-${k}">Hoe belangrijk is dit in het werkveld?</label>${sel(`vk.${k}.b`,w.b,[['','Kies'],['hoog','Hoog'],['middel','Middel'],['laag','Laag']],`id="b-${k}"`)}</div>
+<div><label for="z-${k}">Moet een afgestudeerde dit in het werkveld zonder hulpmiddelen kunnen?</label>${sel(`vk.${k}.z`,w.z,[['','Kies'],['ja','Ja, meestal'],['deels','In bepaalde situaties'],['nee','Zelden']],`id="z-${k}"`)}</div>
+<div><label for="s-${k}">In welke situatie?</label><input id="s-${k}" data-p="vk.${k}.sit" value="${esc(w.sit)}" placeholder="bv. ${PH[k]}"></div>
+<div><label for="v-${k}">Wat verandert er door generatieve AI?</label><input id="v-${k}" data-p="vk.${k}.ver" value="${esc(w.ver)}" placeholder="bv. teksten herwerken met feedback van AI"></div>
+<div><label for="d-${k}">Staat deze vaardigheid onder druk?</label>${sel(`vk.${k}.dr`,w.dr,[['','Kies'],['ja','Ja'],['deels','Deels'],['nee','Nee'],['wn','Weet niet']],`id="d-${k}"`)}</div>
+${w.dr==='ja'||w.dr==='deels'?`<div><label>Welke signalen zien jullie?</label><div class="sig">${SIG[k].map(s=>`<label><input type="checkbox" data-sig="${k}" value="${esc(s)}"${(w.sig||[]).includes(s)?' checked':''}>${esc(s)}</label>`).join('')}</div></div>`:''}
+</div></div>`}).join('')}
+<div class="next"><button data-go="opleiding">Terug</button><button class="pri" data-go="matrix">Naar de matrix</button></div></div>`,
+
+matrix:()=>{const rows=S.rows.map((r,i)=>`<tr><td class="nm"><input aria-label="OLOD" data-p="rows.${i}.n" value="${esc(r.n)}"></td><td class="sm"><input aria-label="STP" inputmode="numeric" data-p="rows.${i}.stp" value="${esc(r.stp)}"></td><td class="sm">${sel(`rows.${i}.f`,r.f,[['','–'],['1','1'],['2','2'],['3','3']],'aria-label="Fase"')}</td><td style="min-width:200px">${sel(`rows.${i}.t`,r.t,TAKEN.map(t=>[t,t||'Kies']),'aria-label="Type taak"')}</td><td class="sm"><input aria-label="Aandeel in evaluatie (%)" inputmode="numeric" data-p="rows.${i}.pct" value="${esc(r.pct)}"></td><td class="ck"><input type="checkbox" aria-label="Groepstaak" data-p="rows.${i}.g"${r.g?' checked':''}></td>${V.map(v=>`<td style="min-width:170px">${sel(`rows.${i}.v.${v.k}`,r.v[v.k],CELL,`aria-label="${v.n}"`)}</td>`).join('')}<td class="ac"><button class="lnk" data-dup="${i}">Taak toevoegen in dit OLOD</button><button class="lnk" data-del="${i}">Verwijder</button></td></tr>`).join('');
+ return`<div class="panel"><h2>Matrix</h2>${covCards()}
+<p>Duid per OLOD aan welke taalvaardigheid er geoefend of getoetst wordt, en of AI daarbij toegelaten is. Gebruik één rij per taak: heeft een OLOD twee taken, voeg dan een tweede rij toe.</p>
+<p class="small mute">Vul alleen de taken in die je wil laten meetellen. De tool houdt enkel rekening met wat je invult; wat je openlaat, telt niet mee.</p>
+<details${S.rows.length?'':' open'}><summary>OLOD's plakken uit Excel</summary><p class="small mute">Eén OLOD per regel. Optioneel, gescheiden door tabs: STP en fase.</p><textarea id="paste" placeholder="Zakelijke communicatie 1&#9;4&#9;1"></textarea><div style="margin-top:8px"><button id="addPaste">Toevoegen</button></div></details>
+${S.rows.length?`<div class="scroll" style="margin-top:16px"><table class="mx"><thead><tr><th>OLOD</th><th>STP</th><th>Fase</th><th>Taak</th><th>Aandeel %</th><th>Groep</th>${V.map(v=>`<th>${v.n}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty" style="margin-top:16px">Nog geen taken. Plak OLOD\'s hierboven of voeg een rij toe.</div>'}
+<div style="margin-top:12px"><button id="addRow">Rij toevoegen</button></div>
+<div class="next"><button data-go="werkveld">Terug</button><button class="pri" data-go="vragen">Naar de vragen</button></div></div>`},
+
+vragen:()=>{const{cat,act}=build(),done=act.filter(q=>S.ans[q.id]!=null).length;
+ const tg=q=>q.kern?'Voor iedereen':(!q.trig&&S.extra[q.id]?'Zelf toegevoegd':vn(q.v));
+ return`<div class="panel"><h2>Vragen</h2><p>Een paar vragen krijgt iedereen. De andere verschijnen omdat jullie invoer ze oproept. <b>${act.length-done}</b> van ${act.length} nog open.</p>
+<details><summary>Bekijk alle mogelijke vragen (${cat.length})</summary><p class="small mute">Vink een vraag aan om ze toch mee te nemen.</p><div class="all">${V.map(v=>`<h3 style="margin-top:12px">${v.n}</h3><ul>${cat.filter(q=>q.v===v.k&&!q.kern).map(q=>`<li>${q.trig?`<span class="small mute">Verschijnt al op basis van jullie invoer:</span> ${esc(q.q)}`:`<label><input type="checkbox" data-x="${q.id}"${S.extra[q.id]?' checked':''}>${esc(q.q)}</label>`}</li>`).join('')}</ul>`).join('')}<h3 style="margin-top:12px">Voor iedereen</h3><ul>${cat.filter(q=>q.kern).map(q=>`<li>${esc(q.q)}</li>`).join('')}</ul></div></details>
+${act.map(q=>{const a=S.ans[q.id],op=a!=null?q.opts[a]:null;return`<div class="q"><div class="tag${!q.kern&&!q.trig?' own':''}">${tg(q)}</div><h3>${esc(q.q)}</h3>${q.opts.map((o,i)=>`<label class="opt"><input type="radio" name="${q.id}" data-p="ans.${q.id}" value="${i}"${a===i?' checked':''}>${esc(o.l)}</label>`).join('')}${op&&op.bev?`<div class="res">${esc(op.bev)}</div>`:''}</div>`}).join('')}
+<div class="next"><button data-go="matrix">Terug</button><button class="pri" data-go="uitkomst">Naar de uitkomst</button></div></div>`},
+
+uitkomst:()=>{const{F,open}=build(),pr=F.filter(f=>f.prio),ot=F.filter(f=>!f.prio),B=bijs(F);
+ const it=f=>`<div class="it${f.prio?' pr':''}"><div class="tag">${vn(f.v)}</div><p>${esc(f.bev)}</p>${f.aan?`<p class="aan"><b>Mogelijke aanpak:</b> ${esc(f.aan)}${f.bron?' ('+esc(f.bron)+')':''}</p>`:''}</div>`;
+ return`<div class="panel"><h2>Leidraad voor het gesprek</h2><p>Deze leidraad zet op een rij wat opviel bij het invullen. Hij is bedoeld om het gesprek met het kernteam verder vorm te geven. Omdat hij gebaseerd is op jullie eigen invoer, kan hij onvolledig zijn.</p>
+<div class="cov"><div><span class="big" style="color:var(--acc)">${pr.length}</span> prioritair</div><div><span class="big">${ot.length}</span> verder te bekijken</div><div><span class="big">${B.length}</span> ${B.length===1?'bijsturing':'bijsturingen'}</div><div><span class="big">${open.length}</span> open ${open.length===1?'vraag':'vragen'}</div></div>
+<h3 style="margin-top:20px">Prioritair</h3>${pr.length?pr.map(it).join(''):'<p class="mute">Nog niets.</p>'}
+<h3 style="margin-top:20px">Verder te bekijken</h3>${ot.length?ot.map(it).join(''):'<p class="mute">Nog niets.</p>'}
+${open.length?`<h3 style="margin-top:20px">Open vragen voor het kernteam</h3><ul class="small">${open.map(q=>`<li>${esc(q.q)}</li>`).join('')}</ul>`:''}
+${B.length?`<p style="margin-top:16px"><a href="#bijsturing">Bekijk de ${B.length} ${B.length===1?'bijsturing':'bijsturingen'}</a></p>`:''}
+${copyRow()}<details><summary>Voorbeeld van de gekopieerde tekst</summary><div class="note"></div></details></div>`},
+
+bijsturing:()=>{const{F}=build(),B=bijs(F);
+ return`<div class="panel"><h2>Bijsturing</h2><p>Per prioritair punt een voorstel om een bestaande taak bij te sturen. De grijze velden komen uit jullie invoer; de andere zijn voorstellen om aan te passen.</p>
+${B.length?`<div class="cards">${B.map(({f,d,c})=>{const id=f.id;return`<div class="card"><h3>Bijsturing: ${esc(tlabel(d.task))}</h3>
+<label>Aandachtspunt</label><p class="fix">${esc(f.bev)}</p>
+<label for="t-${id}">Taak</label>${sel(`bij.${id}.task`,d.task,[...c.idx.map(i=>[String(i),tlabel(i)]),['new','Nieuwe taak']],`id="t-${id}"`)}
+<label>Wat moet zonder AI?</label><p class="fix">${esc(d.zon)||'<span class="mute">Niet ingevuld bij Werkveld.</span>'}</p>
+<label>Wat verandert?</label><p class="fix">${esc(d.ver)||'<span class="mute">Niet ingevuld bij Werkveld.</span>'}</p>
+<label for="r-${id}">Rol van AI in deze taak</label>${sel(`bij.${id}.rol`,d.rol,ROLES,`id="r-${id}"`)}
+<label for="a-${id}">Mogelijke aanpassing</label><textarea id="a-${id}" data-p="bij.${id}.aanp">${esc(d.aanp)}</textarea>
+<label for="e-${id}">Wat beoordeel je?</label><textarea id="e-${id}" data-p="bij.${id}.eval">${esc(d.eval)}</textarea>
+<label for="k-${id}">Te bespreken met het kernteam</label><textarea id="k-${id}" data-p="bij.${id}.kern">${esc(d.kern)}</textarea></div>`}).join('')}</div>`:'<div class="empty">Nog geen bijsturingen. Ze verschijnen bij prioritaire punten uit de uitkomst.</div>'}
+${copyRow()}</div>`}
+};
+
+const main=document.getElementById('main'),nav=document.getElementById('nav');
+let cur='uitleg';
+function render(){
+ const{open}=build();
+ nav.innerHTML=STEPS.map(([id,l])=>`<a href="#${id}"${id===cur?' aria-current="page"':''}>${l}${id==='vragen'&&open.length?`<span class="n">${open.length}</span>`:''}</a>`).join('');
+ main.innerHTML=R[cur]();
+ const n=main.querySelector('.note');if(n)n.textContent=nota();
+ document.getElementById('demobar').style.display=mode==='demo'?'flex':'none';
+ document.getElementById('reset').style.display=mode==='demo'?'none':'';
+}
+function go(id){if(!R[id])id='uitleg';cur=id;render();window.scrollTo(0,0)}
+function setP(path,val){const ps=path.split('.');let o=S;for(let i=0;i<ps.length-1;i++){const k=ps[i];if(o[k]==null)o[k]={};o=o[k]}o[ps.at(-1)]=val;save()}
+const rerender=()=>{const y=window.scrollY;render();window.scrollTo(0,y)};
+
+main.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p||t.tagName==='SELECT'||t.type==='radio'||t.type==='checkbox')return;setP(p,t.value);const n=main.querySelector('.note');if(n)n.textContent=nota()});
+main.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.sig){const k=t.dataset.sig,a=S.vk[k].sig||(S.vk[k].sig=[]);const i=a.indexOf(t.value);if(t.checked&&i<0)a.push(t.value);if(!t.checked&&i>=0)a.splice(i,1);save();return}
+ if(t.dataset.x){if(t.checked)S.extra[t.dataset.x]=true;else delete S.extra[t.dataset.x];save();const op=main.querySelector('details[open]')?true:false;rerender();if(op){const d=main.querySelector('details');if(d)d.open=true}return}
+ const p=t.dataset.p;if(!p)return;
+ if(t.type==='radio')setP(p,+t.value);else if(t.type==='checkbox')setP(p,t.checked);else if(t.tagName==='SELECT')setP(p,t.value);else return;
+ rerender()});
+main.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){location.hash=t.dataset.go;return}
+ if(t.id==='demoOn'){mode='demo';S=norm(JSON.parse(JSON.stringify(DEMO)));location.hash='matrix';go('matrix');return}
+ if(t.dataset.del!=null){S.rows.splice(+t.dataset.del,1);save();rerender();return}
+ if(t.dataset.dup!=null){const r=S.rows[+t.dataset.dup];S.rows.splice(+t.dataset.dup+1,0,{n:r.n,stp:r.stp,f:r.f,t:'',pct:'',g:false,v:{s:'',p:'',l:'',u:''}});save();rerender();return}
+ if(t.id==='addRow'){S.rows.push({n:'',stp:'',f:'',t:'',pct:'',g:false,v:{s:'',p:'',l:'',u:''}});save();rerender();const ins=main.querySelectorAll('.mx td.nm input');ins[ins.length-1]?.focus();return}
+ if(t.id==='addPaste'){const tx=document.getElementById('paste').value;for(const line of tx.split(/\r?\n/)){const c=line.split('\t'),nm=(c[0]||'').trim();if(!nm)continue;const f=(c[2]||'').trim().match(/[123]/);S.rows.push({n:nm,stp:(c[1]||'').trim(),f:f?f[0]:'',t:'',pct:'',g:false,v:{s:'',p:'',l:'',u:''}})}save();rerender();return}
+ if(t.dataset.copy){const m=t.parentElement.querySelector('.cpmsg');try{await navigator.clipboard.writeText(nota());m.textContent='Gekopieerd.'}catch(err){m.textContent='Kopiëren lukte niet. Open "Voorbeeld van de gekopieerde tekst" op de uitkomst en kopieer handmatig.'}}
+});
+document.getElementById('demoOff').addEventListener('click',()=>{mode='own';S=OWN;go('uitleg');location.hash='uitleg'});
+let armed=false;
+document.getElementById('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!armed){armed=true;b.textContent='Zeker? Klik nog eens';setTimeout(()=>{armed=false;b.textContent='Leegmaken'},4000);return}armed=false;b.textContent='Leegmaken';OWN=blank();S=OWN;save();location.hash='uitleg';go('uitleg')});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1)||'uitleg');
+}
+</script>
+</body></html>
